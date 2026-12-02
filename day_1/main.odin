@@ -1,8 +1,7 @@
-package main
+package day_1
 
 import "core:fmt"
 import "core:os"
-import "core:io"
 import "core:strings"
 import "core:strconv"
 import "core:slice"
