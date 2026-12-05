@@ -1,3 +1,4 @@
 input.txt
 *.rdi
 default.raddbg_project
+day_*/day_*
