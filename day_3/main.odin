@@ -159,6 +159,7 @@ manhattan_distance :: proc(a, b: Tree) -> int {
 Vec2 :: struct {
 	x, y: int
 }
+
 vector :: proc(a, b: Tree) -> Vec2 {
 	return Vec2{ b.col - a.col, b.row - a.row }
 }
@@ -196,8 +197,9 @@ solve_part_2 :: proc(input: string) -> (squares_counted: int) {
 	squares: [dynamic]Square
 
 	for a, ai in trees[:len(trees)-3] {
-		search: for bi in ai+1..<len(trees) {
-			b := trees[bi]
+		candidates := trees[ai+1:]
+
+		search: for b in candidates {
 			if (b.col < a.col) {
 				continue
 			}
@@ -206,16 +208,16 @@ solve_part_2 :: proc(input: string) -> (squares_counted: int) {
 			v_bc := vec2_rotate_90(v_ab)
 			c := Tree{ b.row + v_bc.y, b.col + v_bc.x }
 
-			for ci in ai+1..<len(trees) {
-				if (trees[ci] != c) {
+			for c_candidate in candidates {
+				if (c_candidate != c) {
 					continue
 				}
 
 				v_cd := vec2_rotate_90(v_bc)
 				d := Tree{ c.row + v_cd.y, c.col + v_cd.x }
 
-				for di in ai+1..<len(trees) {
-					if (trees[di] != d) {
+				for d_candidate in candidates {
+					if (d_candidate != d) {
 						continue
 					}
 
