@@ -16,6 +16,7 @@ mul :: proc(arr: []slice.Map_Entry(int, int)) -> (accumulator: int) {
 
 main :: proc() {
 	data, err := os.read_entire_file(os.stdin, context.allocator)
+	defer delete(data)
 	if err != nil {
 		os.exit(1)
 	}
@@ -23,6 +24,8 @@ main :: proc() {
 	it := string(data)
 
 	counter := make(map[int]int)
+	defer delete(counter)
+
 	for line in strings.split_lines_iterator(&it) {
 		num, ok := strconv.parse_int(line)
 		if !ok {
@@ -34,6 +37,7 @@ main :: proc() {
 	}
 
 	entries, err2 := slice.map_entries(counter)
+	defer delete(entries)
 	if err2 != nil {
 		fmt.eprintln(err)
 		os.exit(3)
