@@ -8,6 +8,8 @@ import "core:log"
 import "core:slice"
 import "core:testing"
 
+import "../lib"
+
 example :: "[9] [*9] [/2] [1->9] [oct] [bksp]"
 
 @(test)
@@ -197,11 +199,7 @@ octal_from_decimal :: proc(decimal: int) -> int {
 
 @(test)
 test_octal_from_decimal :: proc(t: ^testing.T) {
-	ivec2 :: struct {
-		x, y: int
-	}
-
-	decimal_octal := []ivec2 {
+	decimal_octal := []lib.ivec2 {
 		{ 0, 0 },
 		{ 1, 1 },
 		{ 7, 7 },

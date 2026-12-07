@@ -1,12 +1,13 @@
 package day_3
 
-import "core:slice"
 import "core:log"
 import "core:strconv"
 import "core:strings"
 import "core:os"
 import "core:testing"
 import "core:fmt"
+
+import "../lib"
 
 test_examples_in_directory :: proc(t: ^testing.T, directory_path: string, solve: proc(string) -> int) {
 	defer free_all(context.temp_allocator)
@@ -156,16 +157,8 @@ manhattan_distance :: proc(a, b: Tree) -> int {
 	return abs(b.col - a.col) + abs(b.row - a.row)
 }
 
-Vec2 :: struct {
-	x, y: int
-}
-
-vector :: proc(a, b: Tree) -> Vec2 {
-	return Vec2{ b.col - a.col, b.row - a.row }
-}
-
-vec2_rotate_90 :: proc(v: Vec2) -> Vec2 {
-	return Vec2{ -v.y, v.x }
+vector :: proc(a, b: Tree) -> lib.ivec2 {
+	return lib.ivec2{ b.col - a.col, b.row - a.row }
 }
 
 solve_part_2 :: proc(input: string) -> (squares_counted: int) {
@@ -205,7 +198,7 @@ solve_part_2 :: proc(input: string) -> (squares_counted: int) {
 			}
 
 			v_ab := vector(a, b)
-			v_bc := vec2_rotate_90(v_ab)
+			v_bc := lib.ivec2_rot_270(v_ab)
 			c := Tree{ b.row + v_bc.y, b.col + v_bc.x }
 
 			for c_candidate in candidates {
@@ -213,7 +206,7 @@ solve_part_2 :: proc(input: string) -> (squares_counted: int) {
 					continue
 				}
 
-				v_cd := vec2_rotate_90(v_bc)
+				v_cd := lib.ivec2_rot_270(v_bc)
 				d := Tree{ c.row + v_cd.y, c.col + v_cd.x }
 
 				for d_candidate in candidates {
