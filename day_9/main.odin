@@ -22,17 +22,6 @@ test_mainboard_conversion :: proc(t: ^testing.T) {
 	}
 }
 
-// Trace :: enum {
-// 	Obstruction = '#',
-// 	Damaged = '.',
-// 	Vertical = '|',
-// 	Horizontal = '-',
-// 	CornerF = 'F',
-// 	Corner7 = '7',
-// 	CornerL = 'L',
-// 	CornerJ = 'J',
-// }
-
 Trace :: enum {
 	Obstruction,
 	Damaged,
@@ -80,6 +69,7 @@ trace_from_rune :: proc(r: rune) -> Trace {
 
 Trace_Set :: bit_set[Trace]
 TRACES_ALL         :: Trace_Set{ .Obstruction, .Damaged, .Vertical, .Horizontal, .CornerF, .Corner7, .CornerL, .CornerJ }
+TRACES_PLACEABLE   :: TRACES_ALL - {.Obstruction, .Damaged}
 TRACES_OPEN_LEFT   :: Trace_Set{ .Horizontal, .Corner7, .CornerJ, .Damaged }
 TRACES_OPEN_RIGHT  :: Trace_Set{ .Horizontal, .CornerF, .CornerL, .Damaged }
 TRACES_OPEN_BOTTOM :: Trace_Set{ .Vertical,   .CornerF, .Corner7, .Damaged }
@@ -192,64 +182,63 @@ repair :: proc(m: ^Mainboard) {
 	stack := make([dynamic]Coord, m.row_count * m.col_count)
 	processed := make(map[Coord]bool)
 
-	loop := 0
-	for changed := true ; changed; {
-		changed = false
-		loop += 1
-		fmt.println(loop)
+	for row in 0..<m.row_count {
+		for col in 0..<m.col_count {
+			if m.data[row][col] == .Damaged {
+				append(&stack, Coord{ row, col })
+			}
+		}
+	}
 
-		for row in 0..<m.row_count {
-			for col in 0..<m.col_count {
-				trace := m.data[row][col]
-				if trace == .Damaged {
-					top    := mainboard_get(m^, Coord{ row-1, col })
-					left   := mainboard_get(m^, Coord{ row,   col-1 })
-					right  := mainboard_get(m^, Coord{ row,   col+1 })
-					bottom := mainboard_get(m^, Coord{ row+1, col })
+	for len(stack) != 0 {
+		current := pop(&stack)
+		row := current.row
+		col := current.col
+		trace := m.data[row][col]
 
-					top_open    := top    in TRACES_OPEN_BOTTOM
-					left_open   := left   in TRACES_OPEN_RIGHT
-					right_open  := right  in TRACES_OPEN_LEFT
-					bottom_open := bottom in TRACES_OPEN_TOP
+		top    := mainboard_get(m^, Coord{ row-1, col })
+		left   := mainboard_get(m^, Coord{ row,   col-1 })
+		right  := mainboard_get(m^, Coord{ row,   col+1 })
+		bottom := mainboard_get(m^, Coord{ row+1, col })
 
-					new_trace := trace
-					candidates := TRACES_ALL - {.Obstruction, .Damaged}
-					if !top_open {
-						candidates -= TRACES_OPEN_TOP
-					}
-					if !right_open {
-						candidates -= TRACES_OPEN_RIGHT
-					}
-					if !bottom_open {
-						candidates -= TRACES_OPEN_BOTTOM
-					}
-					if !left_open {
-						candidates -= TRACES_OPEN_LEFT
-					}
+		candidates := TRACES_PLACEABLE
+		ignore := bit_set[Trace]{}
+		for card(candidates) > 1 {
+			top_open    := top    in (TRACES_OPEN_BOTTOM - ignore)
+			left_open   := left   in (TRACES_OPEN_RIGHT  - ignore)
+			right_open  := right  in (TRACES_OPEN_LEFT   - ignore)
+			bottom_open := bottom in (TRACES_OPEN_TOP    - ignore)
 
-					if card(candidates) == 1 {
-						m.data[row][col] = get_singleton(candidates)
-						changed = true
-					} else if !changed {
-						if top == .Damaged {
-							candidates -= TRACES_OPEN_TOP
-						}
-						if right == .Damaged {
-							candidates -= TRACES_OPEN_RIGHT
-						}
-						if bottom == .Damaged {
-							candidates -= TRACES_OPEN_BOTTOM
-						}
-						if left == .Damaged {
-							candidates -= TRACES_OPEN_LEFT
-						}
+			if !top_open {
+				candidates -= TRACES_OPEN_TOP
+			}
+			if !right_open {
+				candidates -= TRACES_OPEN_RIGHT
+			}
+			if !bottom_open {
+				candidates -= TRACES_OPEN_BOTTOM
+			}
+			if !left_open {
+				candidates -= TRACES_OPEN_LEFT
+			}
 
-						if card(candidates) == 1 {
-							m.data[row][col] = get_singleton(candidates)
-							changed = true
-						}
-					}
-				}
+			ignore += {.Damaged}
+		}
+
+		if card(candidates) == 1 {
+			m.data[row][col] = get_singleton(candidates)
+
+			if top == .Damaged {
+				append(&stack, Coord { row-1, col })
+			}
+			if left == .Damaged {
+				append(&stack, Coord { row, col-1 })
+			}
+			if bottom == .Damaged {
+				append(&stack, Coord { row+1, col })
+			}
+			if right == .Damaged {
+				append(&stack, Coord { row, col+1 })
 			}
 		}
 	}
